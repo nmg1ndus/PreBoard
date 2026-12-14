@@ -1,6 +1,7 @@
 (() => {
   const CFG = window.PORTAL_CONFIG;
   const SESSION_KEY = "vihan_preboard_session_v1";
+  const CLASS_TEACHER_IDS = ["shashikant", "alok", "jitendra", "umesh"];
 
   const state = {
     username: "",
@@ -13,10 +14,15 @@
     entryClass: "",
     entrySection: "",
     entrySubject: "",
-    dirtyMap: new Map(), // regNo -> newValue
+    dirtyMap: new Map(),
     masterData: null,
     masterClass: "",
-    masterSection: ""
+    masterSection: "",
+    reportClass: "",
+    reportSection: "",
+    reportRoster: [],
+    reportSelectedReg: "",
+    reportCards: []
   };
 
   const el = id => document.getElementById(id);
@@ -55,6 +61,19 @@
     if (!user) return "User";
     if (String(user.id).toLowerCase() === "admin") return "Admin";
     return user.name || "Teacher";
+  }
+
+  function isClassTeacherUser(user) {
+    if (!user) return false;
+    return Boolean(
+      user.isClassTeacher ||
+      CLASS_TEACHER_IDS.includes(String(user.id || "").toLowerCase())
+    );
+  }
+
+  function canAccessReports(user) {
+    if (!user) return false;
+    return user.role === "ADMIN" || isClassTeacherUser(user);
   }
 
   // ================= INIT =================
@@ -105,7 +124,7 @@
       });
     });
 
-    // Entry Controls (Gated: nothing displays until Class + Section + Subject are chosen)
+    // Entry Controls (Gated)
     el("entryClass").addEventListener("change", () => {
       if (!confirmDiscardDirty()) {
         el("entryClass").value = state.entryClass;
@@ -148,7 +167,44 @@
     el("saveMarksBtn").addEventListener("click", saveMarks);
     el("stickySaveBtn").addEventListener("click", saveMarks);
 
-    // Master Controls (Gated: nothing displays until Class + Section are chosen)
+    // Report Cards Controls (Gated)
+    el("reportClass").addEventListener("change", () => {
+      state.reportClass = el("reportClass").value;
+      state.reportSection = "";
+      state.reportSelectedReg = "";
+      state.reportRoster = [];
+      state.reportCards = [];
+      resetReportFilters();
+      clearReportCardsUI();
+
+      if (state.reportClass) {
+        loadReportRoster();
+      }
+    });
+
+    el("reportSection").addEventListener("change", () => {
+      state.reportSection = el("reportSection").value;
+      state.reportSelectedReg = "";
+      state.reportCards = [];
+      populateReportStudentDropdown();
+      clearReportCardsUI();
+      updateBulkBtnState();
+    });
+
+    el("reportStudent").addEventListener("change", () => {
+      state.reportSelectedReg = el("reportStudent").value;
+      if (state.reportSelectedReg) {
+        loadSingleReportCard(state.reportSelectedReg);
+      } else {
+        state.reportCards = [];
+        clearReportCardsUI();
+      }
+    });
+
+    el("bulkReportBtn").addEventListener("click", loadBulkReportCards);
+    el("printReportBtn").addEventListener("click", () => window.print());
+
+    // Master Controls (Gated)
     el("masterClass").addEventListener("change", () => {
       state.masterClass = el("masterClass").value;
       state.masterSection = "";
@@ -251,6 +307,10 @@
     state.masterClass = "";
     state.masterSection = "";
     state.masterData = null;
+    state.reportClass = "";
+    state.reportSection = "";
+    state.reportRoster = [];
+    state.reportCards = [];
     state.dirtyMap.clear();
     el("passwordInput").value = "";
     el("appView").classList.add("hidden");
@@ -262,27 +322,48 @@
     el("appView").classList.remove("hidden");
 
     const u = state.user;
+    const isAdmin = u.role === "ADMIN";
+    const isCT = isClassTeacherUser(u);
+    const hasReports = canAccessReports(u);
     const tagText = getShortTagName(u);
+
     el("userTagText").textContent = tagText;
 
-    // Populate Profile Detail Page
+    // Profile Detail Page
     el("profileFullName").textContent = u.name;
     el("profileSubjectLabel").textContent = u.subjectLabel || "Faculty";
-    el("profileRoleBadge").textContent = u.role;
+    el("profileRoleBadge").textContent = isAdmin ? "ADMIN" : isCT ? "CLASS TEACHER" : "TEACHER";
     el("profileAvatarLg").textContent = (tagText.replace(/^(Mr|Ms|Mrs)\s+/i, "")[0] || "U").toUpperCase();
     el("profileIdVal").textContent = u.id;
-    el("profileRoleVal").textContent = u.role === "ADMIN" ? "Administrator (Full Access)" : "Subject Teacher";
+    el("profileRoleVal").textContent = isAdmin
+      ? "Administrator (Full Access)"
+      : isCT
+      ? "Class Teacher (Marks + Single Report Card)"
+      : "Subject Teacher";
     el("profileClassesVal").textContent = (u.allowedClasses || []).map(c => `Class ${c}`).join(", ");
     el("profileSubjectsVal").textContent =
-      u.role === "ADMIN" || (u.allowedSubjects || []).includes("ALL")
+      isAdmin || (u.allowedSubjects || []).includes("ALL")
         ? "All Subjects"
         : (u.allowedSubjects || []).map(s => s.replace(/_/g, " ")).join(", ");
 
-    const isAdmin = u.role === "ADMIN";
+    // Bottom Sheet Menu Visibility
+    el("sheetTabReports").classList.toggle("hidden", !hasReports);
     el("sheetTabMaster").classList.toggle("hidden", !isAdmin);
     el("sheetTabAudit").classList.toggle("hidden", !isAdmin);
 
-    // Populate Allowed Classes with empty default (do NOT auto-load data!)
+    // Report Cards Mode (Single-only for Class Teachers, Single + Bulk for Admin & Mr Gaurav)
+    el("bulkReportBtn").classList.toggle("hidden", !isAdmin);
+    el("sheetReportsDesc").textContent = isAdmin
+      ? "Single & bulk printable Pre-Board Report Cards"
+      : "View & print single student Pre-Board Report Card";
+    el("reportSubtitle").textContent = isAdmin
+      ? "Select a Student for single preview, or click Load All (Bulk) to print the whole section."
+      : "Select Class, Section, and a Student to view or print their official Pre-Board Report Card.";
+    el("reportPromptDesc").textContent = isAdmin
+      ? "Choose Class and Section above — then pick one student or click Load All (Bulk) for bulk printing."
+      : "Choose Class, Section, and a Student above to preview and print their modern Pre-Board Report Card.";
+
+    // Populate Marks Entry Class dropdown (empty default)
     const clsSel = el("entryClass");
     clsSel.innerHTML = '<option value="">-- Select Class --</option>';
     (u.allowedClasses || []).forEach(c => {
@@ -299,7 +380,25 @@
     resetEntrySectionsAndSubjects();
     updateEntryVisibility();
 
-    // Reset Master filters (do NOT auto-load data!)
+    // Populate Report Cards Class dropdown (empty default)
+    const repClsSel = el("reportClass");
+    repClsSel.innerHTML = '<option value="">-- Select Class --</option>';
+    const reportClasses = isAdmin ? ["X", "XII"] : (u.allowedClasses || []);
+    reportClasses.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = `Class ${c}`;
+      repClsSel.appendChild(opt);
+    });
+    state.reportClass = "";
+    state.reportSection = "";
+    state.reportRoster = [];
+    state.reportCards = [];
+    repClsSel.value = "";
+    resetReportFilters();
+    clearReportCardsUI();
+
+    // Reset Master filters
     state.masterClass = "";
     state.masterSection = "";
     state.masterData = null;
@@ -328,7 +427,7 @@
     }
   }
 
-  // ================= MARKS ENTRY (GATED) =================
+  // ================= MARKS ENTRY =================
   function resetEntrySectionsAndSubjects() {
     const secSel = el("entrySection");
     secSel.innerHTML = '<option value="">-- Select Section --</option>';
@@ -588,7 +687,354 @@
     }
   }
 
-  // ================= ADMIN MASTER RESULT (GATED) =================
+  // ================= REPORT CARDS =================
+  function resetReportFilters() {
+    const secSel = el("reportSection");
+    secSel.innerHTML = '<option value="">-- Select Section --</option>';
+    secSel.value = "";
+    secSel.disabled = true;
+
+    const stuSel = el("reportStudent");
+    stuSel.innerHTML = '<option value="">-- Select Student --</option>';
+    stuSel.value = "";
+    stuSel.disabled = true;
+
+    updateBulkBtnState();
+  }
+
+  function updateBulkBtnState() {
+    const isAdmin = state.user && state.user.role === "ADMIN";
+    el("bulkReportBtn").disabled = !(isAdmin && state.reportClass && state.reportSection);
+  }
+
+  function clearReportCardsUI() {
+    el("reportCardContainer").innerHTML = "";
+    el("reportCardContainer").classList.add("hidden");
+    el("reportEmptyPrompt").classList.remove("hidden");
+    el("printReportBtn").disabled = true;
+  }
+
+  async function loadReportRoster() {
+    el("reportLoader").classList.remove("hidden");
+    try {
+      const res = await apiPost({
+        action: "getReportCardRoster",
+        username: state.username,
+        password: state.password,
+        className: state.reportClass
+      });
+      state.reportRoster = res.roster || [];
+
+      const isAdmin = state.user && state.user.role === "ADMIN";
+      const secSel = el("reportSection");
+      secSel.innerHTML = isAdmin
+        ? '<option value="">-- Select Section --</option><option value="ALL">All Sections</option>'
+        : '<option value="">-- Select Section --</option>';
+
+      (res.sections || []).forEach(sec => {
+        const opt = document.createElement("option");
+        opt.value = sec;
+        opt.textContent = `Section ${sec}`;
+        secSel.appendChild(opt);
+      });
+      secSel.disabled = false;
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      el("reportLoader").classList.add("hidden");
+    }
+  }
+
+  function populateReportStudentDropdown() {
+    const stuSel = el("reportStudent");
+    stuSel.innerHTML = '<option value="">-- Select Student --</option>';
+
+    if (!state.reportSection) {
+      stuSel.disabled = true;
+      return;
+    }
+
+    const list = state.reportRoster.filter(
+      s => state.reportSection === "ALL" || s.section === state.reportSection
+    );
+    list.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s.regNo;
+      opt.textContent = `${s.section}-${s.rollNo} | ${s.name} (${s.regNo})`;
+      stuSel.appendChild(opt);
+    });
+    stuSel.disabled = list.length === 0;
+  }
+
+  async function loadSingleReportCard(regNo) {
+    el("reportEmptyPrompt").classList.add("hidden");
+    el("reportCardContainer").classList.add("hidden");
+    el("reportLoader").classList.remove("hidden");
+    el("printReportBtn").disabled = true;
+
+    try {
+      const res = await apiPost({
+        action: "getSingleReportCard",
+        username: state.username,
+        password: state.password,
+        className: state.reportClass,
+        regNo: regNo
+      });
+      state.reportCards = res.students || [];
+      renderReportCards(res.className, res.subjects || [], state.reportCards);
+    } catch (err) {
+      showToast(err.message, "error");
+      clearReportCardsUI();
+    } finally {
+      el("reportLoader").classList.add("hidden");
+    }
+  }
+
+  async function loadBulkReportCards() {
+    if (!state.reportClass || !state.reportSection) return;
+    el("reportStudent").value = "";
+    state.reportSelectedReg = "";
+    el("reportEmptyPrompt").classList.add("hidden");
+    el("reportCardContainer").classList.add("hidden");
+    el("reportLoader").classList.remove("hidden");
+    el("printReportBtn").disabled = true;
+
+    try {
+      const res = await apiPost({
+        action: "getBulkReportCards",
+        username: state.username,
+        password: state.password,
+        className: state.reportClass,
+        section: state.reportSection
+      });
+      state.reportCards = res.students || [];
+      renderReportCards(res.className, res.subjects || [], state.reportCards);
+      showToast(`Loaded ${state.reportCards.length} Report Cards for bulk print.`, "success");
+    } catch (err) {
+      showToast(err.message, "error");
+      clearReportCardsUI();
+    } finally {
+      el("reportLoader").classList.add("hidden");
+    }
+  }
+
+  function getGradeInfo(pct) {
+    if (pct === null || isNaN(pct)) return { grade: "—", cls: "g-avg" };
+    if (pct >= 91) return { grade: "A1", cls: "g-top" };
+    if (pct >= 81) return { grade: "A2", cls: "g-top" };
+    if (pct >= 71) return { grade: "B1", cls: "g-mid" };
+    if (pct >= 61) return { grade: "B2", cls: "g-mid" };
+    if (pct >= 51) return { grade: "C1", cls: "g-avg" };
+    if (pct >= 41) return { grade: "C2", cls: "g-avg" };
+    if (pct >= 33) return { grade: "D", cls: "g-avg" };
+    return { grade: "E", cls: "g-low" };
+  }
+
+  function getRemark(pct) {
+    if (pct === null || isNaN(pct)) return "Result Pending";
+    if (pct >= 90) return "Outstanding. Keep it up!";
+    if (pct >= 80) return "Excellent Performance";
+    if (pct >= 70) return "Very Good";
+    if (pct >= 60) return "Good";
+    if (pct >= 50) return "Fair — Can Score Higher";
+    if (pct >= 40) return "Average — More Practice Needed";
+    if (pct >= 33) return "Needs Improvement";
+    return "Unsatisfactory — Focus Required Before Board Exams";
+  }
+
+  function renderReportCards(className, subjectKeys, students) {
+    const container = el("reportCardContainer");
+    if (!students || students.length === 0) {
+      clearReportCardsUI();
+      return;
+    }
+
+    const clsMeta = state.subjectMeta[className] || {};
+
+    container.innerHTML = students
+      .map(stu => {
+        // For Class XII, show only subjects with entered marks or AB (fallback to all if none entered yet)
+        let activeSubjects = subjectKeys;
+        if (className === "XII") {
+          const entered = subjectKeys.filter(k => String(stu.marks[k] ?? "").trim() !== "");
+          if (entered.length > 0) activeSubjects = entered;
+        }
+
+        let calcTotal = 0;
+        let calcMax = 0;
+        let anyEntered = false;
+
+        const rowsHtml = activeSubjects
+          .map((key, idx) => {
+            const meta = clsMeta[key] || { label: key.replace(/_/g, " "), code: "—", max: 80 };
+            const rawVal = stu.marks[key];
+            const isEmpty = rawVal === "" || rawVal === null || rawVal === undefined;
+            const isAb = String(rawVal).trim().toUpperCase() === "AB";
+
+            let markDisplay = "—";
+            let gradeBadge = '<span class="grade-pill g-avg">—</span>';
+            let statusText = "Pending";
+
+            if (isAb) {
+              anyEntered = true;
+              calcMax += meta.max;
+              markDisplay = "AB";
+              gradeBadge = '<span class="grade-pill g-low">AB</span>';
+              statusText = "Absent";
+            } else if (!isEmpty && !isNaN(Number(rawVal))) {
+              anyEntered = true;
+              const num = Number(rawVal);
+              calcTotal += num;
+              calcMax += meta.max;
+              const subPct = (num / meta.max) * 100;
+              const g = getGradeInfo(subPct);
+              markDisplay = String(num);
+              gradeBadge = `<span class="grade-pill ${g.cls}">${g.grade}</span>`;
+              statusText = subPct >= 33 ? "Pass" : "Focus";
+            }
+
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${escapeHtml(meta.label)}</td>
+                <td>${escapeHtml(meta.code)}</td>
+                <td>${meta.max}</td>
+                <td><strong>${markDisplay}</strong></td>
+                <td>${gradeBadge}</td>
+                <td>${statusText}</td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        const pctNum = anyEntered && calcMax > 0 ? (calcTotal / calcMax) * 100 : null;
+        const overallGrade = getGradeInfo(pctNum);
+        const remark = getRemark(pctNum);
+        const posDisplay = stu.position ? `#${stu.position}` : "—";
+
+        return `
+          <article class="rc-sheet">
+            <div class="rc-top-accent"></div>
+            <div class="rc-inner">
+              <div class="rc-header">
+                <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="rc-logo" />
+                <div class="rc-school-block">
+                  <div class="rc-affil">Affiliated to CBSE, New Delhi • Affiliation No. 2134827</div>
+                  <div class="rc-school-name">Vihan Vidyapeeth</div>
+                  <div class="rc-school-addr">Pakari, Vaina, Sagarpali, Ballia (U.P.)</div>
+                  <div class="rc-exam-badge">Pre-Board Examination Report Card • 2026–27</div>
+                </div>
+                <img src="assets/cbsc.png" alt="CBSE" class="rc-logo rc-logo-right" />
+              </div>
+
+              <div class="rc-profile-grid">
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Student's Name</span>
+                  <span class="rc-pf-val">${escapeHtml(stu.name)}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Father's Name</span>
+                  <span class="rc-pf-val">${escapeHtml(stu.fatherName)}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Class &amp; Section</span>
+                  <span class="rc-pf-val">Class ${escapeHtml(className)} — Section ${escapeHtml(stu.section)}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Roll Number</span>
+                  <span class="rc-pf-val">${escapeHtml(String(stu.rollNo))}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Registration No.</span>
+                  <span class="rc-pf-val">${escapeHtml(stu.regNo)}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Academic Session</span>
+                  <span class="rc-pf-val">2026–27</span>
+                </div>
+              </div>
+
+              <div class="rc-table-wrap">
+                <table class="rc-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 48px;">S.No.</th>
+                      <th>Subject</th>
+                      <th style="width: 72px;">Code</th>
+                      <th style="width: 90px;">Max Marks</th>
+                      <th style="width: 105px;">Obtained</th>
+                      <th style="width: 78px;">Grade</th>
+                      <th style="width: 82px;">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                  <tfoot>
+                    <tr>
+                      <td></td>
+                      <td>Grand Total</td>
+                      <td>—</td>
+                      <td>${anyEntered ? calcMax : "—"}</td>
+                      <td>${anyEntered ? calcTotal : "—"}</td>
+                      <td><span class="grade-pill ${overallGrade.cls}">${overallGrade.grade}</span></td>
+                      <td>${pctNum === null ? "—" : pctNum >= 33 ? "PASS" : "FOCUS"}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="rc-summary-strip">
+                <div class="rc-stat-box">
+                  <span>Grand Total</span>
+                  <strong>${anyEntered ? `${calcTotal} / ${calcMax}` : "—"}</strong>
+                </div>
+                <div class="rc-stat-box accent">
+                  <span>Percentage</span>
+                  <strong>${pctNum !== null ? `${pctNum.toFixed(2)}%` : "—"}</strong>
+                </div>
+                <div class="rc-stat-box">
+                  <span>Overall Grade</span>
+                  <strong>${overallGrade.grade}</strong>
+                </div>
+                <div class="rc-stat-box">
+                  <span>Section Position</span>
+                  <strong>${posDisplay}</strong>
+                </div>
+              </div>
+
+              <div class="rc-remark-box">
+                <div><strong>Teacher's Remark:</strong> ${escapeHtml(remark)}</div>
+                <div><strong>Exam Dates:</strong> 07 Dec – 12 Dec 2026</div>
+              </div>
+
+              <div class="rc-signatures">
+                <div class="rc-sign-col">
+                  <div class="rc-sign-spacer"></div>
+                  <div class="rc-sign-line"></div>
+                  <div class="rc-sign-label">Class Teacher's Sign</div>
+                </div>
+                <div class="rc-sign-col">
+                  <div class="rc-sign-spacer"></div>
+                  <div class="rc-sign-line"></div>
+                  <div class="rc-sign-label">Parent's Sign</div>
+                </div>
+                <div class="rc-sign-col">
+                  <img src="assets/signature.png" alt="Principal Signature" class="rc-sign-img" />
+                  <div class="rc-sign-line"></div>
+                  <div class="rc-sign-label">Principal's Sign</div>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    el("reportEmptyPrompt").classList.add("hidden");
+    container.classList.remove("hidden");
+    el("printReportBtn").disabled = false;
+  }
+
+  // ================= ADMIN MASTER RESULT =================
   function resetMasterSections() {
     const secSel = el("masterSection");
     secSel.innerHTML = '<option value="">-- Select Section --</option>';
