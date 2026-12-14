@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vihan Vidyapeeth × Vyut Notes | Pre-Board Result Portal 2026–27</title>
+  <link rel="icon" type="image/png" href="assets/vyut-notes-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ================= LOGIN VIEW ================= -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="login-banner-wrap">
+        <img src="assets/vihan-x-vyut-banner.jpg" alt="Vihan Vidyapeeth x Vyut Notes" class="login-banner" />
+      </div>
+
+      <div class="login-body">
+        <div class="exam-pill">PRE-BOARD EXAMINATION 2026–27 • CLASS X &amp; XII</div>
+        <h1 class="login-title">Faculty &amp; Admin Result Portal</h1>
+        <p class="login-subtitle">Pakari, Vaina, Sagarpali, Ballia • Affiliated to CBSE, Delhi (No. 2134827)</p>
+
+        <div id="configWarning" class="alert-banner hidden">
+          <strong>Setup Pending:</strong> Paste your deployed Google Apps Script Web App URL in <code>js/config.js</code> to connect this portal to Google Sheets.
+        </div>
+
+        <form id="loginForm" class="login-form" autocomplete="off">
+          <div class="form-group">
+            <label for="teacherSelect">Select Account / Teacher</label>
+            <select id="teacherSelect" required>
+              <option value="">-- Choose Teacher or Admin --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="passwordInput">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="passwordInput"
+                placeholder="Enter password"
+                required
+              />
+              <button type="button" id="togglePwdBtn" class="icon-btn" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div id="loginError" class="form-error hidden"></div>
+
+          <button type="submit" id="loginBtn" class="btn btn-primary btn-full">
+            <span>Sign In to Portal</span>
+          </button>
+        </form>
+
+        <footer class="site-footer login-footer">
+          <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="footer-vyut-logo" />
+          <div class="footer-lines">
+            <div class="footer-line-top">Built for Vihan Vidyapeeth</div>
+            <div class="footer-line-bottom">Powered by Vyut Notes &amp; Google Sheets</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APP VIEW ================= -->
+  <div id="appView" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="brand-logo-school" />
+        <div class="brand-meta">
+          <div class="brand-school">VIHAN VIDYAPEETH</div>
+          <div class="brand-exam">Pre-Board Result Portal 2026–27</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- 1. Tabs Bottom-Sheet Trigger (left of Admin/Teacher tag) -->
+        <button type="button" id="menuSheetBtn" class="header-icon-btn" aria-label="Open Navigation Menu" title="Switch View">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+
+        <!-- 2. Compact Admin / Teacher Name Tag (opens Profile Detail page) -->
+        <button type="button" id="profileTagBtn" class="user-tag-btn" title="View Account Details">
+          <span id="userTagText">Admin</span>
+        </button>
+
+        <!-- 3. Logout Icon Only -->
+        <button type="button" id="logoutIconBtn" class="header-icon-btn header-logout-btn" aria-label="Logout" title="Logout">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ========== TAB 1: MARKS ENTRY ========== -->
+      <section id="tab-entry" class="tab-panel active">
+        <div class="panel-header no-print">
+          <div>
+            <h2>Feed Subject Marks</h2>
+            <p class="muted">Select Class, Section, and Subject to load students. Type <code>AB</code> for Absent.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshEntryBtn" class="btn btn-outline btn-sm" disabled>Refresh</button>
+            <button id="saveMarksBtn" class="btn btn-primary btn-sm" disabled>
+              Save Changes <span id="dirtyBadge" class="badge hidden">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar no-print">
+          <div class="filter-item">
+            <label for="entryClass">Class</label>
+            <select id="entryClass">
+              <option value="">-- Select Class --</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="entrySection">Section</label>
+            <select id="entrySection" disabled>
+              <option value="">-- Select Section --</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="entrySubject">Subject</label>
+            <select id="entrySubject" disabled>
+              <option value="">-- Select Subject --</option>
+            </select>
+          </div>
+          <div class="filter-item filter-search">
+            <label for="entrySearch">Search Student</label>
+            <input type="search" id="entrySearch" placeholder="Name, Roll No, or Reg No..." disabled />
+          </div>
+        </div>
+
+        <!-- Selection Prompt (shown before Class/Section/Subject are chosen) -->
+        <div id="entryEmptyPrompt" class="empty-prompt-card no-print">
+          <div class="empty-prompt-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+          </div>
+          <h3>Select Class, Section &amp; Subject</h3>
+          <p>Choose all three filters above to load the student list and start feeding Pre-Board marks.</p>
+        </div>
+
+        <!-- Quick Stats (hidden until filters selected) -->
+        <div id="entryKpiRow" class="kpi-row no-print hidden">
+          <div class="kpi-card">
+            <span class="kpi-label">Students Listed</span>
+            <strong class="kpi-value" id="kpiEntryTotal">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Marks Entered</span>
+            <strong class="kpi-value text-green" id="kpiEntryFilled">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pending</span>
+            <strong class="kpi-value text-amber" id="kpiEntryPending">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Max Marks (Theory)</span>
+            <strong class="kpi-value text-navy" id="kpiEntryMax">80</strong>
+          </div>
+        </div>
+
+        <!-- Marks Table (hidden until filters selected) -->
+        <div id="entryTableCard" class="table-card hidden">
+          <div id="entryLoader" class="loader-box hidden">Loading student roster from Google Sheets...</div>
+          <div class="table-scroll">
+            <table class="data-table" id="entryTable">
+              <thead>
+                <tr>
+                  <th style="width: 72px;">Sec / Roll</th>
+                  <th style="width: 100px;">Reg. No.</th>
+                  <th>Student Name &amp; Father's Name</th>
+                  <th style="width: 190px;" id="entrySubjectTh">Marks</th>
+                  <th style="width: 90px;" class="text-center">Quick</th>
+                </tr>
+              </thead>
+              <tbody id="entryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 2: ADMIN MASTER RESULT ========== -->
+      <section id="tab-master" class="tab-panel hidden">
+        <!-- Print-Only Official School Header -->
+        <div class="print-header print-only">
+          <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="print-school-logo" />
+          <div class="print-header-text">
+            <h1>VIHAN VIDYAPEETH</h1>
+            <p>Pakari, Vaina, Sagarpali, Ballia | Affiliated to CBSE, Delhi (Affiliation No. 2134827)</p>
+            <h3 id="printMasterTitle">PRE-BOARD EXAMINATION 2026–27 — MASTER RESULT SHEET</h3>
+          </div>
+          <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="print-vyut-logo" />
+        </div>
+
+        <div class="panel-header no-print">
+          <div>
+            <h2>Class-Wise Master Result Sheet</h2>
+            <p class="muted">Select Class and Section to view consolidated marks, totals, and progress.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshMasterBtn" class="btn btn-outline btn-sm" disabled>Refresh</button>
+            <button id="exportCsvBtn" class="btn btn-outline btn-sm" disabled>Export CSV</button>
+            <button id="printMasterBtn" class="btn btn-primary btn-sm" disabled>Print Sheet</button>
+          </div>
+        </div>
+
+        <div class="filter-bar no-print">
+          <div class="filter-item">
+            <label for="masterClass">Class</label>
+            <select id="masterClass">
+              <option value="">-- Select Class --</option>
+              <option value="X">Class X</option>
+              <option value="XII">Class XII</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="masterSection">Section</label>
+            <select id="masterSection" disabled>
+              <option value="">-- Select Section --</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="masterSort">Sort By</label>
+            <select id="masterSort" disabled>
+              <option value="roll">Section &amp; Roll No</option>
+              <option value="pct_desc">Percentage (High → Low)</option>
+              <option value="pct_asc">Percentage (Low → High)</option>
+              <option value="name">Student Name (A → Z)</option>
+            </select>
+          </div>
+          <div class="filter-item filter-search">
+            <label for="masterSearch">Search Student</label>
+            <input type="search" id="masterSearch" placeholder="Name, Roll No, or Reg No..." disabled />
+          </div>
+        </div>
+
+        <!-- Master Selection Prompt -->
+        <div id="masterEmptyPrompt" class="empty-prompt-card no-print">
+          <div class="empty-prompt-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <h3>Select Class &amp; Section</h3>
+          <p>Choose Class and Section above to load the live Master Result Sheet and analytics.</p>
+        </div>
+
+        <!-- Master KPIs -->
+        <div id="masterKpiRow" class="kpi-row no-print hidden">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Students</span>
+            <strong class="kpi-value" id="kpiMasterTotal">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Results Started</span>
+            <strong class="kpi-value text-green" id="kpiMasterStarted">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Class Average %</span>
+            <strong class="kpi-value text-navy" id="kpiMasterAvg">—</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Top Score %</span>
+            <strong class="kpi-value text-emerald" id="kpiMasterTop">—</strong>
+          </div>
+        </div>
+
+        <!-- Subject Feeding Progress -->
+        <div id="masterProgressCard" class="progress-card no-print hidden">
+          <div class="progress-card-title">Subject-Wise Marks Feeding Progress</div>
+          <div id="subjectProgressGrid" class="progress-grid"></div>
+        </div>
+
+        <!-- Master Table -->
+        <div id="masterTableCard" class="table-card hidden">
+          <div id="masterLoader" class="loader-box hidden">Loading master result sheet...</div>
+          <div class="table-scroll">
+            <table class="data-table data-table-compact" id="masterTable">
+              <thead id="masterTableHead"></thead>
+              <tbody id="masterTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 3: AUDIT LOG ========== -->
+      <section id="tab-audit" class="tab-panel hidden no-print">
+        <div class="panel-header">
+          <div>
+            <h2>Marks Update Audit Log</h2>
+            <p class="muted">Recent teacher and admin mark submissions recorded in Google Sheets.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshAuditBtn" class="btn btn-outline btn-sm">Refresh Log</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div id="auditLoader" class="loader-box hidden">Loading activity log...</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Teacher / Admin</th>
+                  <th>Role</th>
+                  <th>Class</th>
+                  <th>Section</th>
+                  <th>Subject</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 4: ACCOUNT / PROFILE DETAIL PAGE ========== -->
+      <section id="tab-profile" class="tab-panel hidden no-print">
+        <div class="profile-card">
+          <div class="profile-top">
+            <button type="button" id="profileBackBtn" class="btn btn-outline btn-sm">← Back</button>
+            <span class="profile-role-badge" id="profileRoleBadge">ADMIN</span>
+          </div>
+
+          <div class="profile-hero">
+            <div class="profile-avatar-lg" id="profileAvatarLg">A</div>
+            <h2 id="profileFullName">Admin</h2>
+            <p class="muted" id="profileSubjectLabel">All Subjects</p>
+          </div>
+
+          <div class="profile-details-grid">
+            <div class="profile-detail-item">
+              <span class="detail-label">Account ID</span>
+              <strong id="profileIdVal">admin</strong>
+            </div>
+            <div class="profile-detail-item">
+              <span class="detail-label">Access Role</span>
+              <strong id="profileRoleVal">ADMIN</strong>
+            </div>
+            <div class="profile-detail-item">
+              <span class="detail-label">Allowed Classes</span>
+              <strong id="profileClassesVal">Class X, Class XII</strong>
+            </div>
+            <div class="profile-detail-item">
+              <span class="detail-label">Assigned Subjects</span>
+              <strong id="profileSubjectsVal">All Subjects</strong>
+            </div>
+            <div class="profile-detail-item">
+              <span class="detail-label">Institution</span>
+              <strong>Vihan Vidyapeeth, Ballia</strong>
+            </div>
+            <div class="profile-detail-item">
+              <span class="detail-label">Examination</span>
+              <strong>Pre-Board 2026–27</strong>
+            </div>
+          </div>
+
+          <button type="button" id="profileLogoutBtn" class="btn btn-danger btn-full profile-logout-lg">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Logout from Portal</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Global App Footer (present on every page) -->
+    <footer class="site-footer app-footer no-print">
+      <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="footer-vyut-logo" />
+      <div class="footer-lines">
+        <div class="footer-line-top">Built for Vihan Vidyapeeth</div>
+        <div class="footer-line-bottom">Powered by Vyut Notes &amp; Google Sheets</div>
+      </div>
+    </footer>
+
+    <!-- Floating Mobile Save Bar -->
+    <div id="stickySaveBar" class="sticky-save-bar hidden no-print">
+      <span id="stickySaveText">0 unsaved changes</span>
+      <button id="stickySaveBtn" class="btn btn-primary btn-sm">Save Now</button>
+    </div>
+
+    <!-- Bottom Popup Menu (Curved 15% Top, Angular Bottom) -->
+    <div id="bottomSheetBackdrop" class="sheet-backdrop hidden no-print">
+      <div class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Navigation Menu">
+        <div class="sheet-handle"></div>
+        <div class="sheet-title">Switch Workspace</div>
+        <div class="sheet-menu-list">
+          <button type="button" class="sheet-item active" data-tab="entry" id="sheetTabEntry">
+            <span class="sheet-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </span>
+            <span class="sheet-text">
+              <strong>Marks Entry</strong>
+              <small>Feed subject marks for Class X &amp; XII</small>
+            </span>
+          </button>
+
+          <button type="button" class="sheet-item hidden" data-tab="master" id="sheetTabMaster">
+            <span class="sheet-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </span>
+            <span class="sheet-text">
+              <strong>Class-Wise Master Result</strong>
+              <small>View consolidated totals, % &amp; export CSV</small>
+            </span>
+          </button>
+
+          <button type="button" class="sheet-item hidden" data-tab="audit" id="sheetTabAudit">
+            <span class="sheet-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </span>
+            <span class="sheet-text">
+              <strong>Activity Log</strong>
+              <small>Track recent mark updates by teachers</small>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
