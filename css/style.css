@@ -863,7 +863,7 @@ body {
   width: 100%;
   max-width: 520px;
   background: #ffffff;
-  border-radius: 15% 15% 0 0;
+  border-radius: 28px 28px 0 0;
   padding: 14px 20px 26px;
   box-shadow: 0 -14px 36px rgba(15, 41, 74, 0.24);
   animation: sheetSlideUp 0.2s ease-out;
