@@ -3,7 +3,7 @@
  * Replace APPS_SCRIPT_URL with your deployed Google Apps Script Web App URL.
  */
 window.PORTAL_CONFIG = {
-  APPS_SCRIPT_URL: "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE",
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycby1wWxGxXZPg6Xt1DlLsRF7Jgmod3V4fST7PIaiqO1Igr8mE7XnI6BYRzycJ2_gq5IBsw/exec",
   SCHOOL_NAME: "VIHAN VIDYAPEETH",
   SCHOOL_SUBTITLE: "Pakari, Vaina, Sagarpali, Ballia | Affiliation No. 2134827",
   EXAM_TITLE: "Pre-Board Examination 2026–27",
