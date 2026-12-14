@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=2.1" />
+  <link rel="stylesheet" href="css/style.css?v=3.0" />
 </head>
 <body>
   <!-- Toast Notification -->
@@ -126,7 +126,6 @@
           </div>
         </div>
 
-        <!-- Filters -->
         <div class="filter-bar no-print">
           <div class="filter-item">
             <label for="entryClass">Class</label>
@@ -152,7 +151,6 @@
           </div>
         </div>
 
-        <!-- Selection Prompt (shown before Class/Section/Subject are chosen) -->
         <div id="entryEmptyPrompt" class="empty-prompt-card no-print">
           <div class="empty-prompt-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -166,7 +164,6 @@
           <p>Choose all three filters above to load the student list and start feeding Pre-Board marks.</p>
         </div>
 
-        <!-- Quick Stats (hidden until filters selected) -->
         <div id="entryKpiRow" class="kpi-row no-print hidden">
           <div class="kpi-card">
             <span class="kpi-label">Students Listed</span>
@@ -186,7 +183,6 @@
           </div>
         </div>
 
-        <!-- Marks Table (hidden until filters selected) -->
         <div id="entryTableCard" class="table-card hidden">
           <div id="entryLoader" class="loader-box hidden">Loading student roster from Google Sheets...</div>
           <div class="table-scroll">
@@ -206,9 +202,59 @@
         </div>
       </section>
 
-      <!-- ========== TAB 2: ADMIN MASTER RESULT ========== -->
+      <!-- ========== TAB 2: REPORT CARDS (CLASS TEACHERS: SINGLE | ADMIN & GAURAV: SINGLE + BULK) ========== -->
+      <section id="tab-reports" class="tab-panel hidden">
+        <div class="panel-header no-print">
+          <div>
+            <h2>Pre-Board Report Cards</h2>
+            <p class="muted" id="reportSubtitle">Select Class, Section, and Student to view or print official Report Card.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="bulkReportBtn" class="btn btn-outline btn-sm hidden" disabled>Load All (Bulk)</button>
+            <button id="printReportBtn" class="btn btn-primary btn-sm" disabled>Print / Save PDF</button>
+          </div>
+        </div>
+
+        <div class="filter-bar no-print">
+          <div class="filter-item">
+            <label for="reportClass">Class</label>
+            <select id="reportClass">
+              <option value="">-- Select Class --</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="reportSection">Section</label>
+            <select id="reportSection" disabled>
+              <option value="">-- Select Section --</option>
+            </select>
+          </div>
+          <div class="filter-item filter-search">
+            <label for="reportStudent">Student (Single View)</label>
+            <select id="reportStudent" disabled>
+              <option value="">-- Select Student --</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="reportEmptyPrompt" class="empty-prompt-card no-print">
+          <div class="empty-prompt-icon">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </div>
+          <h3>Generate Pre-Board Report Card</h3>
+          <p id="reportPromptDesc">Select Class, Section, and a Student above to preview and print their modern Pre-Board Report Card.</p>
+        </div>
+
+        <div id="reportLoader" class="loader-box hidden no-print">Generating Report Card(s) from live marks...</div>
+
+        <!-- Rendered Modern Report Cards Container -->
+        <div id="reportCardContainer" class="report-card-container hidden"></div>
+      </section>
+
+      <!-- ========== TAB 3: ADMIN MASTER RESULT ========== -->
       <section id="tab-master" class="tab-panel hidden">
-        <!-- Print-Only Official School Header -->
         <div class="print-header print-only">
           <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="print-school-logo" />
           <div class="print-header-text">
@@ -261,7 +307,6 @@
           </div>
         </div>
 
-        <!-- Master Selection Prompt -->
         <div id="masterEmptyPrompt" class="empty-prompt-card no-print">
           <div class="empty-prompt-icon">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -274,7 +319,6 @@
           <p>Choose Class and Section above to load the live Master Result Sheet and analytics.</p>
         </div>
 
-        <!-- Master KPIs -->
         <div id="masterKpiRow" class="kpi-row no-print hidden">
           <div class="kpi-card">
             <span class="kpi-label">Total Students</span>
@@ -294,13 +338,11 @@
           </div>
         </div>
 
-        <!-- Subject Feeding Progress -->
         <div id="masterProgressCard" class="progress-card no-print hidden">
           <div class="progress-card-title">Subject-Wise Marks Feeding Progress</div>
           <div id="subjectProgressGrid" class="progress-grid"></div>
         </div>
 
-        <!-- Master Table -->
         <div id="masterTableCard" class="table-card hidden">
           <div id="masterLoader" class="loader-box hidden">Loading master result sheet...</div>
           <div class="table-scroll">
@@ -312,7 +354,7 @@
         </div>
       </section>
 
-      <!-- ========== TAB 3: AUDIT LOG ========== -->
+      <!-- ========== TAB 4: AUDIT LOG ========== -->
       <section id="tab-audit" class="tab-panel hidden no-print">
         <div class="panel-header">
           <div>
@@ -345,7 +387,7 @@
         </div>
       </section>
 
-      <!-- ========== TAB 4: ACCOUNT / PROFILE DETAIL PAGE ========== -->
+      <!-- ========== TAB 5: ACCOUNT / PROFILE DETAIL PAGE ========== -->
       <section id="tab-profile" class="tab-panel hidden no-print">
         <div class="profile-card">
           <div class="profile-top">
@@ -398,7 +440,7 @@
       </section>
     </main>
 
-    <!-- Global App Footer (present on every page) -->
+    <!-- Global App Footer -->
     <footer class="site-footer app-footer no-print">
       <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="footer-vyut-logo" />
       <div class="footer-lines">
@@ -413,7 +455,7 @@
       <button id="stickySaveBtn" class="btn btn-primary btn-sm">Save Now</button>
     </div>
 
-    <!-- Bottom Popup Menu (Curved 15% Top, Angular Bottom) -->
+    <!-- Bottom Popup Menu -->
     <div id="bottomSheetBackdrop" class="sheet-backdrop hidden no-print">
       <div class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Navigation Menu">
         <div class="sheet-handle"></div>
@@ -429,6 +471,21 @@
             <span class="sheet-text">
               <strong>Marks Entry</strong>
               <small>Feed subject marks for Class X &amp; XII</small>
+            </span>
+          </button>
+
+          <button type="button" class="sheet-item hidden" data-tab="reports" id="sheetTabReports">
+            <span class="sheet-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+              </svg>
+            </span>
+            <span class="sheet-text">
+              <strong>Report Cards</strong>
+              <small id="sheetReportsDesc">View &amp; print student Pre-Board results</small>
             </span>
           </button>
 
@@ -463,7 +520,7 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=2.1"></script>
-  <script src="js/app.js?v=2.1"></script>
+  <script src="js/config.js?v=3.0"></script>
+  <script src="js/app.js?v=3.0"></script>
 </body>
 </html>
