@@ -499,7 +499,7 @@ body {
   border-color: var(--vyut-green-bright);
 }
 
-/* Empty Prompt Card (before filters selected) */
+/* Empty Prompt Card */
 .empty-prompt-card {
   background: var(--surface);
   border: 1.5px dashed #b7d7c2;
@@ -757,6 +757,293 @@ body {
   font-weight: 600;
 }
 
+/* ================= MODERN PRE-BOARD REPORT CARD ================= */
+.report-card-container {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  align-items: center;
+}
+
+.rc-sheet {
+  width: 100%;
+  max-width: 820px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1.5px solid #d5e2da;
+  box-shadow: 0 16px 40px rgba(15, 41, 74, 0.1);
+  overflow: hidden;
+  position: relative;
+}
+
+.rc-top-accent {
+  height: 7px;
+  background: linear-gradient(90deg, var(--vihan-navy) 0%, var(--vyut-green) 55%, #22c55e 100%);
+}
+
+.rc-inner {
+  padding: 24px 28px 26px;
+  position: relative;
+}
+
+.rc-header {
+  display: grid;
+  grid-template-columns: 74px 1fr 74px;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e4ece7;
+}
+
+.rc-logo {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+
+.rc-logo-right {
+  justify-self: end;
+}
+
+.rc-school-block {
+  text-align: center;
+}
+
+.rc-affil {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rc-school-name {
+  font-family: 'Yatra One', serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--vyut-green);
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.rc-school-addr {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--vihan-navy);
+  margin-top: 2px;
+}
+
+.rc-exam-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--vihan-navy);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rc-profile-grid {
+  margin-top: 16px;
+  background: linear-gradient(135deg, #f6fbf8, #f2f6fb);
+  border: 1px solid #dce7e0;
+  border-radius: 12px;
+  padding: 13px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 16px;
+}
+
+.rc-pf-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.rc-pf-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.rc-pf-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--vihan-navy);
+}
+
+.rc-table-wrap {
+  margin-top: 18px;
+  border: 1px solid #d5e2da;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.rc-table thead th {
+  background: var(--vihan-navy);
+  color: #fff;
+  padding: 10px 12px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.rc-table thead th:nth-child(2) {
+  text-align: left;
+}
+
+.rc-table tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #eaf0ec;
+  text-align: center;
+}
+
+.rc-table tbody td:nth-child(2) {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rc-table tbody tr:nth-child(even) {
+  background: #fafcfa;
+}
+
+.rc-table tfoot td {
+  background: #eef6f0;
+  color: var(--vihan-navy);
+  font-weight: 800;
+  padding: 11px 12px;
+  text-align: center;
+  border-top: 2px solid var(--vyut-green);
+}
+
+.rc-table tfoot td:nth-child(2) {
+  text-align: left;
+}
+
+.grade-pill {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.g-top { background: #dcfce7; color: #166534; }
+.g-mid { background: #e0f2fe; color: #075985; }
+.g-avg { background: #fef3c7; color: #92400e; }
+.g-low { background: #fee2e2; color: #991b1b; }
+
+.rc-summary-strip {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.rc-stat-box {
+  background: #f8fbf9;
+  border: 1px solid #dbe6df;
+  border-radius: 11px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.rc-stat-box span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rc-stat-box strong {
+  display: block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--vihan-navy);
+  margin-top: 2px;
+}
+
+.rc-stat-box.accent {
+  background: linear-gradient(135deg, #ecfdf5, #dcfce7);
+  border-color: #86efac;
+}
+
+.rc-stat-box.accent strong {
+  color: var(--vyut-green);
+}
+
+.rc-remark-box {
+  margin-top: 14px;
+  background: #f9fafb;
+  border-left: 4px solid var(--vyut-green);
+  border-radius: 0 10px 10px 0;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.rc-remark-box strong {
+  color: var(--vihan-navy);
+}
+
+.rc-signatures {
+  margin-top: 28px;
+  padding-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  align-items: end;
+  text-align: center;
+}
+
+.rc-sign-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rc-sign-img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.rc-sign-spacer {
+  height: 48px;
+}
+
+.rc-sign-line {
+  width: 82%;
+  border-top: 1.5px solid #475569;
+  margin-bottom: 5px;
+}
+
+.rc-sign-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--vihan-navy);
+}
+
 /* ================= PROFILE DETAIL PAGE ================= */
 .profile-card {
   max-width: 560px;
@@ -847,7 +1134,7 @@ body {
   border-radius: 12px;
 }
 
-/* ================= BOTTOM POPUP MENU (15% CURVED TOP, ANGULAR BOTTOM) ================= */
+/* ================= BOTTOM POPUP MENU (28px CURVED TOP, ANGULAR BOTTOM) ================= */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -1034,10 +1321,34 @@ body {
   .profile-details-grid {
     grid-template-columns: 1fr;
   }
+  .rc-inner {
+    padding: 16px 14px 20px;
+  }
+  .rc-header {
+    grid-template-columns: 52px 1fr 52px;
+    gap: 8px;
+  }
+  .rc-logo {
+    width: 48px;
+    height: 48px;
+  }
+  .rc-school-name {
+    font-size: 1.32rem;
+  }
+  .rc-profile-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rc-summary-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-/* ================= PRINT STYLES ================= */
+/* ================= PRINT STYLES (A4 REPORT CARDS & MASTER SHEET) ================= */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
   body {
     background: #fff;
   }
@@ -1046,6 +1357,35 @@ body {
   }
   .print-only {
     display: flex !important;
+  }
+  .main-content {
+    padding: 0;
+    max-width: 100%;
+  }
+  .report-card-container {
+    gap: 0;
+  }
+  .rc-sheet {
+    max-width: 100%;
+    border-radius: 10px;
+    box-shadow: none;
+    border: 1.5px solid #0f294a;
+    page-break-after: always;
+    break-after: page;
+  }
+  .rc-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .rc-top-accent,
+  .rc-exam-badge,
+  .rc-table thead th,
+  .rc-table tfoot td,
+  .rc-stat-box.accent,
+  .grade-pill,
+  .data-table thead th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .print-header {
     align-items: center;
@@ -1077,18 +1417,8 @@ body {
     margin-top: 3px;
     color: var(--vihan-navy);
   }
-  .main-content {
-    padding: 0;
-    max-width: 100%;
-  }
   .table-card {
     box-shadow: none;
     border: 1px solid #999;
-  }
-  .data-table thead th {
-    background: #0f294a !important;
-    color: #fff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
 }
