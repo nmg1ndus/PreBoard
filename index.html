@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Yatra+One&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2.1" />
 </head>
 <body>
   <!-- Toast Notification -->
@@ -76,15 +76,20 @@
     <!-- Top Header -->
     <header class="topbar no-print">
       <div class="topbar-left">
-        <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="brand-logo-school" />
+        <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="brand-logo-school" width="34" height="34" />
         <div class="brand-meta">
-          <div class="brand-school">VIHAN VIDYAPEETH</div>
+          <div class="brand-school">Vihan Vidyapeeth</div>
           <div class="brand-exam">Pre-Board Result Portal 2026–27</div>
         </div>
       </div>
 
       <div class="topbar-right">
-        <!-- 1. Tabs Bottom-Sheet Trigger (left of Admin/Teacher tag) -->
+        <!-- 1. Compact Admin / Teacher Name Tag (left of Menu button) -->
+        <button type="button" id="profileTagBtn" class="user-tag-btn" title="View Account Details">
+          <span id="userTagText">Admin</span>
+        </button>
+
+        <!-- 2. Tabs Bottom-Sheet Trigger -->
         <button type="button" id="menuSheetBtn" class="header-icon-btn" aria-label="Open Navigation Menu" title="Switch View">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
@@ -92,11 +97,6 @@
             <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
             <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
           </svg>
-        </button>
-
-        <!-- 2. Compact Admin / Teacher Name Tag (opens Profile Detail page) -->
-        <button type="button" id="profileTagBtn" class="user-tag-btn" title="View Account Details">
-          <span id="userTagText">Admin</span>
         </button>
 
         <!-- 3. Logout Icon Only -->
@@ -212,7 +212,7 @@
         <div class="print-header print-only">
           <img src="assets/vihan.png" alt="Vihan Vidyapeeth" class="print-school-logo" />
           <div class="print-header-text">
-            <h1>VIHAN VIDYAPEETH</h1>
+            <h1>Vihan Vidyapeeth</h1>
             <p>Pakari, Vaina, Sagarpali, Ballia | Affiliated to CBSE, Delhi (Affiliation No. 2134827)</p>
             <h3 id="printMasterTitle">PRE-BOARD EXAMINATION 2026–27 — MASTER RESULT SHEET</h3>
           </div>
@@ -463,7 +463,7 @@
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=2.1"></script>
+  <script src="js/app.js?v=2.1"></script>
 </body>
 </html>
