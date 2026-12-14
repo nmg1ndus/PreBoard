@@ -7,17 +7,18 @@
     password: "",
     user: null,
     subjectMeta: CFG.SUBJECT_META,
+    activeTab: "entry",
+    lastWorkspaceTab: "entry",
     entryStudents: [],
-    entryClass: "X",
-    entrySection: "ALL",
+    entryClass: "",
+    entrySection: "",
     entrySubject: "",
     dirtyMap: new Map(), // regNo -> newValue
     masterData: null,
-    masterClass: "X",
-    masterSection: "ALL"
+    masterClass: "",
+    masterSection: ""
   };
 
-  // DOM Elements
   const el = id => document.getElementById(id);
 
   function showToast(msg, type = "info") {
@@ -50,9 +51,14 @@
     return data;
   }
 
+  function getShortTagName(user) {
+    if (!user) return "User";
+    if (String(user.id).toLowerCase() === "admin") return "Admin";
+    return user.name || "Teacher";
+  }
+
   // ================= INIT =================
   function init() {
-    // Populate teacher dropdown
     const sel = el("teacherSelect");
     CFG.TEACHER_DIRECTORY.forEach(t => {
       const opt = document.createElement("option");
@@ -65,7 +71,6 @@
       el("configWarning").classList.remove("hidden");
     }
 
-    // Bind Login Events
     el("togglePwdBtn").addEventListener("click", () => {
       const inp = el("passwordInput");
       const show = inp.type === "password";
@@ -74,28 +79,57 @@
     });
 
     el("loginForm").addEventListener("submit", handleLoginSubmit);
-    el("logoutBtn").addEventListener("click", logout);
+    el("logoutIconBtn").addEventListener("click", logout);
+    el("profileLogoutBtn").addEventListener("click", logout);
 
-    // Tab switching
-    document.querySelectorAll(".nav-tab").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    // Header Profile Tag & Back Button
+    el("profileTagBtn").addEventListener("click", () => {
+      if (state.activeTab !== "profile") {
+        state.lastWorkspaceTab = state.activeTab;
+      }
+      switchTab("profile");
+    });
+    el("profileBackBtn").addEventListener("click", () => {
+      switchTab(state.lastWorkspaceTab || "entry");
     });
 
-    // Entry Controls
+    // Bottom Sheet Menu Controls
+    el("menuSheetBtn").addEventListener("click", openBottomSheet);
+    el("bottomSheetBackdrop").addEventListener("click", e => {
+      if (e.target === el("bottomSheetBackdrop")) closeBottomSheet();
+    });
+    document.querySelectorAll(".sheet-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        closeBottomSheet();
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    // Entry Controls (Gated: nothing displays until Class + Section + Subject are chosen)
     el("entryClass").addEventListener("change", () => {
       if (!confirmDiscardDirty()) {
         el("entryClass").value = state.entryClass;
         return;
       }
       state.entryClass = el("entryClass").value;
-      state.entrySection = "ALL";
-      populateSubjectDropdown();
-      loadEntryStudents();
+      state.entrySection = "";
+      state.entrySubject = "";
+      state.entryStudents = [];
+      state.dirtyMap.clear();
+      updateDirtyUI();
+      resetEntrySectionsAndSubjects();
+
+      if (state.entryClass) {
+        populateSubjectDropdown();
+        loadEntryStudents();
+      } else {
+        updateEntryVisibility();
+      }
     });
 
     el("entrySection").addEventListener("change", () => {
       state.entrySection = el("entrySection").value;
-      renderEntryTable();
+      updateEntryVisibility();
     });
 
     el("entrySubject").addEventListener("change", () => {
@@ -104,29 +138,40 @@
         return;
       }
       state.entrySubject = el("entrySubject").value;
-      renderEntryTable();
+      updateEntryVisibility();
     });
 
     el("entrySearch").addEventListener("input", renderEntryTable);
     el("refreshEntryBtn").addEventListener("click", () => {
-      if (confirmDiscardDirty()) loadEntryStudents();
+      if (state.entryClass && confirmDiscardDirty()) loadEntryStudents();
     });
     el("saveMarksBtn").addEventListener("click", saveMarks);
     el("stickySaveBtn").addEventListener("click", saveMarks);
 
-    // Master Controls
+    // Master Controls (Gated: nothing displays until Class + Section are chosen)
     el("masterClass").addEventListener("change", () => {
       state.masterClass = el("masterClass").value;
-      state.masterSection = "ALL";
-      loadMasterResult();
+      state.masterSection = "";
+      state.masterData = null;
+      resetMasterSections();
+
+      if (state.masterClass) {
+        loadMasterResult();
+      } else {
+        updateMasterVisibility();
+      }
     });
+
     el("masterSection").addEventListener("change", () => {
       state.masterSection = el("masterSection").value;
-      renderMasterTable();
+      updateMasterVisibility();
     });
+
     el("masterSort").addEventListener("change", renderMasterTable);
     el("masterSearch").addEventListener("input", renderMasterTable);
-    el("refreshMasterBtn").addEventListener("click", loadMasterResult);
+    el("refreshMasterBtn").addEventListener("click", () => {
+      if (state.masterClass) loadMasterResult();
+    });
     el("exportCsvBtn").addEventListener("click", exportMasterCsv);
     el("printMasterBtn").addEventListener("click", () => window.print());
     el("refreshAuditBtn").addEventListener("click", loadAuditLog);
@@ -142,6 +187,15 @@
         enterApp();
       }
     } catch (_) {}
+  }
+
+  // ================= BOTTOM SHEET =================
+  function openBottomSheet() {
+    el("bottomSheetBackdrop").classList.remove("hidden");
+  }
+
+  function closeBottomSheet() {
+    el("bottomSheetBackdrop").classList.add("hidden");
   }
 
   // ================= AUTH =================
@@ -190,6 +244,13 @@
     state.user = null;
     state.username = "";
     state.password = "";
+    state.entryClass = "";
+    state.entrySection = "";
+    state.entrySubject = "";
+    state.entryStudents = [];
+    state.masterClass = "";
+    state.masterSection = "";
+    state.masterData = null;
     state.dirtyMap.clear();
     el("passwordInput").value = "";
     el("appView").classList.add("hidden");
@@ -201,48 +262,89 @@
     el("appView").classList.remove("hidden");
 
     const u = state.user;
-    el("userNameDisplay").textContent = u.name;
-    el("userRoleDisplay").textContent =
-      u.role === "ADMIN" ? `ADMIN • ${u.subjectLabel}` : u.subjectLabel;
-    el("userAvatar").textContent = (u.name.replace(/^(Mr|Ms|Mrs)\s+/i, "")[0] || "U").toUpperCase();
+    const tagText = getShortTagName(u);
+    el("userTagText").textContent = tagText;
+
+    // Populate Profile Detail Page
+    el("profileFullName").textContent = u.name;
+    el("profileSubjectLabel").textContent = u.subjectLabel || "Faculty";
+    el("profileRoleBadge").textContent = u.role;
+    el("profileAvatarLg").textContent = (tagText.replace(/^(Mr|Ms|Mrs)\s+/i, "")[0] || "U").toUpperCase();
+    el("profileIdVal").textContent = u.id;
+    el("profileRoleVal").textContent = u.role === "ADMIN" ? "Administrator (Full Access)" : "Subject Teacher";
+    el("profileClassesVal").textContent = (u.allowedClasses || []).map(c => `Class ${c}`).join(", ");
+    el("profileSubjectsVal").textContent =
+      u.role === "ADMIN" || (u.allowedSubjects || []).includes("ALL")
+        ? "All Subjects"
+        : (u.allowedSubjects || []).map(s => s.replace(/_/g, " ")).join(", ");
 
     const isAdmin = u.role === "ADMIN";
-    el("masterTabBtn").classList.toggle("hidden", !isAdmin);
-    el("auditTabBtn").classList.toggle("hidden", !isAdmin);
+    el("sheetTabMaster").classList.toggle("hidden", !isAdmin);
+    el("sheetTabAudit").classList.toggle("hidden", !isAdmin);
 
-    // Populate Allowed Classes
+    // Populate Allowed Classes with empty default (do NOT auto-load data!)
     const clsSel = el("entryClass");
-    clsSel.innerHTML = "";
-    u.allowedClasses.forEach(c => {
+    clsSel.innerHTML = '<option value="">-- Select Class --</option>';
+    (u.allowedClasses || []).forEach(c => {
       const opt = document.createElement("option");
       opt.value = c;
       opt.textContent = `Class ${c}`;
       clsSel.appendChild(opt);
     });
-    state.entryClass = u.allowedClasses[0] || "X";
-    clsSel.value = state.entryClass;
+    state.entryClass = "";
+    state.entrySection = "";
+    state.entrySubject = "";
+    state.entryStudents = [];
+    clsSel.value = "";
+    resetEntrySectionsAndSubjects();
+    updateEntryVisibility();
 
-    populateSubjectDropdown();
+    // Reset Master filters (do NOT auto-load data!)
+    state.masterClass = "";
+    state.masterSection = "";
+    state.masterData = null;
+    el("masterClass").value = "";
+    resetMasterSections();
+    updateMasterVisibility();
+
     switchTab("entry");
-    loadEntryStudents();
   }
 
   function switchTab(tabName) {
-    document.querySelectorAll(".nav-tab").forEach(b => {
+    state.activeTab = tabName;
+    if (tabName !== "profile") {
+      state.lastWorkspaceTab = tabName;
+    }
+
+    document.querySelectorAll(".sheet-item").forEach(b => {
       b.classList.toggle("active", b.dataset.tab === tabName);
     });
     document.querySelectorAll(".tab-panel").forEach(p => {
       p.classList.toggle("hidden", p.id !== `tab-${tabName}`);
     });
-    if (tabName === "master" && !state.masterData) {
-      loadMasterResult();
-    }
+
     if (tabName === "audit") {
       loadAuditLog();
     }
   }
 
-  // ================= MARKS ENTRY =================
+  // ================= MARKS ENTRY (GATED) =================
+  function resetEntrySectionsAndSubjects() {
+    const secSel = el("entrySection");
+    secSel.innerHTML = '<option value="">-- Select Section --</option>';
+    secSel.value = "";
+    secSel.disabled = true;
+
+    const subjSel = el("entrySubject");
+    subjSel.innerHTML = '<option value="">-- Select Subject --</option>';
+    subjSel.value = "";
+    subjSel.disabled = true;
+
+    el("entrySearch").value = "";
+    el("entrySearch").disabled = true;
+    el("refreshEntryBtn").disabled = !state.entryClass;
+  }
+
   function getAllowedSubjectsForClass(className) {
     const allKeys = Object.keys(state.subjectMeta[className] || {});
     if (state.user.role === "ADMIN" || state.user.allowedSubjects.includes("ALL")) {
@@ -253,7 +355,7 @@
 
   function populateSubjectDropdown() {
     const subjSel = el("entrySubject");
-    subjSel.innerHTML = "";
+    subjSel.innerHTML = '<option value="">-- Select Subject --</option>';
     const list = getAllowedSubjectsForClass(state.entryClass);
     list.forEach(key => {
       const meta = state.subjectMeta[state.entryClass][key];
@@ -262,15 +364,13 @@
       opt.textContent = `${meta.label} (${meta.code}) — Max ${meta.max}`;
       subjSel.appendChild(opt);
     });
-    state.entrySubject = list[0] || "";
-    subjSel.value = state.entrySubject;
+    subjSel.disabled = list.length === 0;
   }
 
   async function loadEntryStudents() {
     state.dirtyMap.clear();
     updateDirtyUI();
-    el("entryLoader").classList.remove("hidden");
-    el("entryTableBody").innerHTML = "";
+    el("refreshEntryBtn").disabled = true;
 
     try {
       const res = await apiPost({
@@ -283,24 +383,41 @@
       state.entryStudents = res.students || [];
 
       const secSel = el("entrySection");
-      secSel.innerHTML = '<option value="ALL">All Sections</option>';
+      secSel.innerHTML = '<option value="">-- Select Section --</option><option value="ALL">All Sections</option>';
       (res.sections || []).forEach(sec => {
         const opt = document.createElement("option");
         opt.value = sec;
         opt.textContent = `Section ${sec}`;
         secSel.appendChild(opt);
       });
-      secSel.value = state.entrySection;
+      secSel.disabled = false;
+      if (state.entrySection) secSel.value = state.entrySection;
 
-      renderEntryTable();
+      updateEntryVisibility();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
-      el("entryLoader").classList.add("hidden");
+      el("refreshEntryBtn").disabled = !state.entryClass;
+    }
+  }
+
+  function updateEntryVisibility() {
+    const ready = Boolean(state.entryClass && state.entrySection && state.entrySubject);
+    el("entryEmptyPrompt").classList.toggle("hidden", ready);
+    el("entryKpiRow").classList.toggle("hidden", !ready);
+    el("entryTableCard").classList.toggle("hidden", !ready);
+    el("entrySearch").disabled = !ready;
+
+    if (ready) {
+      renderEntryTable();
+    } else {
+      el("entryTableBody").innerHTML = "";
     }
   }
 
   function renderEntryTable() {
+    if (!state.entryClass || !state.entrySection || !state.entrySubject) return;
+
     const tbody = el("entryTableBody");
     tbody.innerHTML = "";
 
@@ -358,7 +475,6 @@
     el("kpiEntryFilled").textContent = filled;
     el("kpiEntryPending").textContent = Math.max(0, filtered.length - filled);
 
-    // Attach input listeners
     tbody.querySelectorAll(".mark-input").forEach(inp => {
       inp.addEventListener("input", () => handleMarkChange(inp, meta.max));
       inp.addEventListener("keydown", e => {
@@ -455,13 +571,12 @@
         updates
       });
 
-      // Sync local state
       updates.forEach(u => {
         const stu = state.entryStudents.find(s => s.regNo === u.regNo);
         if (stu) stu.marks[state.entrySubject] = u.marks;
       });
       state.dirtyMap.clear();
-      state.masterData = null; // invalidate master cache
+      state.masterData = null;
       updateDirtyUI();
       renderEntryTable();
       showToast(res.message || "Marks saved to Google Sheet!", "success");
@@ -473,11 +588,22 @@
     }
   }
 
-  // ================= ADMIN MASTER RESULT =================
-  async function loadMasterResult() {
-    el("masterLoader").classList.remove("hidden");
-    el("masterTableBody").innerHTML = "";
+  // ================= ADMIN MASTER RESULT (GATED) =================
+  function resetMasterSections() {
+    const secSel = el("masterSection");
+    secSel.innerHTML = '<option value="">-- Select Section --</option>';
+    secSel.value = "";
+    secSel.disabled = true;
+    el("masterSort").disabled = true;
+    el("masterSearch").value = "";
+    el("masterSearch").disabled = true;
+    el("refreshMasterBtn").disabled = !state.masterClass;
+    el("exportCsvBtn").disabled = true;
+    el("printMasterBtn").disabled = true;
+  }
 
+  async function loadMasterResult() {
+    el("refreshMasterBtn").disabled = true;
     try {
       const res = await apiPost({
         action: "getMasterResult",
@@ -489,26 +615,45 @@
       state.masterData = res;
 
       const secSel = el("masterSection");
-      secSel.innerHTML = '<option value="ALL">All Sections</option>';
+      secSel.innerHTML = '<option value="">-- Select Section --</option><option value="ALL">All Sections</option>';
       (res.sections || []).forEach(sec => {
         const opt = document.createElement("option");
         opt.value = sec;
         opt.textContent = `Section ${sec}`;
         secSel.appendChild(opt);
       });
-      secSel.value = state.masterSection;
+      secSel.disabled = false;
+      if (state.masterSection) secSel.value = state.masterSection;
 
-      renderMasterTable();
+      updateMasterVisibility();
     } catch (err) {
       showToast(err.message, "error");
     } finally {
-      el("masterLoader").classList.add("hidden");
+      el("refreshMasterBtn").disabled = !state.masterClass;
+    }
+  }
+
+  function updateMasterVisibility() {
+    const ready = Boolean(state.masterClass && state.masterSection && state.masterData);
+    el("masterEmptyPrompt").classList.toggle("hidden", ready);
+    el("masterKpiRow").classList.toggle("hidden", !ready);
+    el("masterProgressCard").classList.toggle("hidden", !ready);
+    el("masterTableCard").classList.toggle("hidden", !ready);
+    el("masterSort").disabled = !ready;
+    el("masterSearch").disabled = !ready;
+    el("exportCsvBtn").disabled = !ready;
+    el("printMasterBtn").disabled = !ready;
+
+    if (ready) {
+      renderMasterTable();
+    } else {
+      el("masterTableBody").innerHTML = "";
     }
   }
 
   function renderMasterTable() {
     const data = state.masterData;
-    if (!data) return;
+    if (!data || !state.masterClass || !state.masterSection) return;
 
     const subjects = data.subjects || [];
     const clsMeta = state.subjectMeta[state.masterClass] || {};
@@ -536,7 +681,6 @@
       return a.section.localeCompare(b.section) || Number(a.rollNo) - Number(b.rollNo);
     });
 
-    // KPIs
     const pcts = rows.map(r => Number(r.percentage)).filter(v => !isNaN(v) && v > 0);
     el("kpiMasterTotal").textContent = rows.length;
     el("kpiMasterStarted").textContent = pcts.length;
@@ -545,7 +689,6 @@
       : "—";
     el("kpiMasterTop").textContent = pcts.length ? `${Math.max(...pcts).toFixed(1)}%` : "—";
 
-    // Progress Bars
     const progGrid = el("subjectProgressGrid");
     progGrid.innerHTML = "";
     subjects.forEach(subj => {
@@ -561,7 +704,6 @@
       progGrid.appendChild(div);
     });
 
-    // Table Header
     const thead = el("masterTableHead");
     thead.innerHTML = `
       <tr>
@@ -576,7 +718,6 @@
       </tr>
     `;
 
-    // Table Body
     const tbody = el("masterTableBody");
     tbody.innerHTML = rows
       .map(stu => {
@@ -603,7 +744,7 @@
   }
 
   function exportMasterCsv() {
-    if (!state.masterData) return;
+    if (!state.masterData || !state.masterClass || !state.masterSection) return;
     const subjects = state.masterData.subjects || [];
     const rows = (state.masterData.students || []).filter(
       s => state.masterSection === "ALL" || s.section === state.masterSection
