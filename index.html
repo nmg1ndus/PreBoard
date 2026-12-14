@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vihan Vidyapeeth × Vyut Notes | Pre-Board Result Portal 2026–27</title>
+  <link rel="icon" type="image/png" href="assets/vyut-notes-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ================= LOGIN VIEW ================= -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="login-banner-wrap">
+        <img src="assets/vihan-x-vyut-banner.jpg" alt="Vihan Vidyapeeth x Vyut Notes" class="login-banner" />
+      </div>
+
+      <div class="login-body">
+        <div class="exam-pill">PRE-BOARD EXAMINATION 2026–27 • CLASS X &amp; XII</div>
+        <h1 class="login-title">Faculty &amp; Admin Result Portal</h1>
+        <p class="login-subtitle">Pakari, Vaina, Sagarpali, Ballia • Affiliated to CBSE, Delhi (No. 2134827)</p>
+
+        <div id="configWarning" class="alert-banner hidden">
+          <strong>Setup Pending:</strong> Paste your deployed Google Apps Script Web App URL in <code>js/config.js</code> to connect this portal to Google Sheets.
+        </div>
+
+        <form id="loginForm" class="login-form" autocomplete="off">
+          <div class="form-group">
+            <label for="teacherSelect">Select Account / Teacher</label>
+            <select id="teacherSelect" required>
+              <option value="">-- Choose Teacher or Admin --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="passwordInput">Password</label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="passwordInput"
+                placeholder="Enter password (e.g. Vihan@041)"
+                required
+              />
+              <button type="button" id="togglePwdBtn" class="icon-btn" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <div id="loginError" class="form-error hidden"></div>
+
+          <button type="submit" id="loginBtn" class="btn btn-primary btn-full">
+            <span>Sign In to Portal</span>
+          </button>
+        </form>
+
+        <div class="login-footer">
+          <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="footer-vyut-logo" />
+          <span>Built for Vihan Vidyapeeth • Powered by Vyut Notes &amp; Google Sheets</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APP VIEW ================= -->
+  <div id="appView" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="brand-logo" />
+        <div class="brand-divider"></div>
+        <div class="brand-meta">
+          <div class="brand-school">VIHAN VIDYAPEETH</div>
+          <div class="brand-exam">Pre-Board Result Portal 2026–27</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="user-chip">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="userNameDisplay">Teacher</div>
+            <div class="user-role" id="userRoleDisplay">Subject</div>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs no-print" id="navTabs">
+      <button class="nav-tab active" data-tab="entry">Marks Entry</button>
+      <button class="nav-tab hidden" data-tab="master" id="masterTabBtn">Class-Wise Master Result</button>
+      <button class="nav-tab hidden" data-tab="audit" id="auditTabBtn">Activity Log</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- ========== TAB 1: MARKS ENTRY ========== -->
+      <section id="tab-entry" class="tab-panel active">
+        <div class="panel-header no-print">
+          <div>
+            <h2>Feed Subject Marks</h2>
+            <p class="muted">Enter numeric marks or type <code>AB</code> for Absent. Press <kbd>Enter</kbd> to jump to the next student.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshEntryBtn" class="btn btn-outline btn-sm">Refresh</button>
+            <button id="saveMarksBtn" class="btn btn-primary btn-sm" disabled>
+              Save Changes <span id="dirtyBadge" class="badge hidden">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar no-print">
+          <div class="filter-item">
+            <label for="entryClass">Class</label>
+            <select id="entryClass"></select>
+          </div>
+          <div class="filter-item">
+            <label for="entrySection">Section</label>
+            <select id="entrySection">
+              <option value="ALL">All Sections</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="entrySubject">Subject</label>
+            <select id="entrySubject"></select>
+          </div>
+          <div class="filter-item filter-search">
+            <label for="entrySearch">Search Student</label>
+            <input type="search" id="entrySearch" placeholder="Name, Roll No, or Reg No..." />
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="kpi-row no-print">
+          <div class="kpi-card">
+            <span class="kpi-label">Students Listed</span>
+            <strong class="kpi-value" id="kpiEntryTotal">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Marks Entered</span>
+            <strong class="kpi-value text-green" id="kpiEntryFilled">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pending</span>
+            <strong class="kpi-value text-amber" id="kpiEntryPending">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Max Marks (Theory)</span>
+            <strong class="kpi-value text-navy" id="kpiEntryMax">80</strong>
+          </div>
+        </div>
+
+        <!-- Marks Table -->
+        <div class="table-card">
+          <div id="entryLoader" class="loader-box hidden">Loading student roster from Google Sheets...</div>
+          <div class="table-scroll">
+            <table class="data-table" id="entryTable">
+              <thead>
+                <tr>
+                  <th style="width: 72px;">Sec / Roll</th>
+                  <th style="width: 100px;">Reg. No.</th>
+                  <th>Student Name &amp; Father's Name</th>
+                  <th style="width: 190px;" id="entrySubjectTh">Marks</th>
+                  <th style="width: 90px;" class="text-center">Quick</th>
+                </tr>
+              </thead>
+              <tbody id="entryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 2: ADMIN MASTER RESULT ========== -->
+      <section id="tab-master" class="tab-panel hidden">
+        <!-- Print-Only Official School Header -->
+        <div class="print-header print-only">
+          <img src="assets/vihan-logo.png" alt="Vihan Vidyapeeth" class="print-school-logo" />
+          <div class="print-header-text">
+            <h1>VIHAN VIDYAPEETH</h1>
+            <p>Pakari, Vaina, Sagarpali, Ballia | Affiliated to CBSE, Delhi (Affiliation No. 2134827)</p>
+            <h3 id="printMasterTitle">PRE-BOARD EXAMINATION 2026–27 — MASTER RESULT SHEET</h3>
+          </div>
+          <img src="assets/vyut-notes-logo.png" alt="Vyut Notes" class="print-vyut-logo" />
+        </div>
+
+        <div class="panel-header no-print">
+          <div>
+            <h2>Class-Wise Master Result Sheet</h2>
+            <p class="muted">Live consolidated marks, totals, percentages, and subject-wise feeding progress.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshMasterBtn" class="btn btn-outline btn-sm">Refresh</button>
+            <button id="exportCsvBtn" class="btn btn-outline btn-sm">Export CSV</button>
+            <button id="printMasterBtn" class="btn btn-primary btn-sm">Print Sheet</button>
+          </div>
+        </div>
+
+        <div class="filter-bar no-print">
+          <div class="filter-item">
+            <label for="masterClass">Class</label>
+            <select id="masterClass">
+              <option value="X">Class X</option>
+              <option value="XII">Class XII</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="masterSection">Section</label>
+            <select id="masterSection">
+              <option value="ALL">All Sections</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label for="masterSort">Sort By</label>
+            <select id="masterSort">
+              <option value="roll">Section &amp; Roll No</option>
+              <option value="pct_desc">Percentage (High → Low)</option>
+              <option value="pct_asc">Percentage (Low → High)</option>
+              <option value="name">Student Name (A → Z)</option>
+            </select>
+          </div>
+          <div class="filter-item filter-search">
+            <label for="masterSearch">Search Student</label>
+            <input type="search" id="masterSearch" placeholder="Name, Roll No, or Reg No..." />
+          </div>
+        </div>
+
+        <!-- Master KPIs -->
+        <div class="kpi-row no-print">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Students</span>
+            <strong class="kpi-value" id="kpiMasterTotal">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Results Started</span>
+            <strong class="kpi-value text-green" id="kpiMasterStarted">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Class Average %</span>
+            <strong class="kpi-value text-navy" id="kpiMasterAvg">—</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Top Score %</span>
+            <strong class="kpi-value text-emerald" id="kpiMasterTop">—</strong>
+          </div>
+        </div>
+
+        <!-- Subject Feeding Progress -->
+        <div class="progress-card no-print">
+          <div class="progress-card-title">Subject-Wise Marks Feeding Progress</div>
+          <div id="subjectProgressGrid" class="progress-grid"></div>
+        </div>
+
+        <!-- Master Table -->
+        <div class="table-card">
+          <div id="masterLoader" class="loader-box hidden">Loading master result sheet...</div>
+          <div class="table-scroll">
+            <table class="data-table data-table-compact" id="masterTable">
+              <thead id="masterTableHead"></thead>
+              <tbody id="masterTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TAB 3: AUDIT LOG ========== -->
+      <section id="tab-audit" class="tab-panel hidden no-print">
+        <div class="panel-header">
+          <div>
+            <h2>Marks Update Audit Log</h2>
+            <p class="muted">Recent teacher and admin mark submissions recorded in Google Sheets.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="refreshAuditBtn" class="btn btn-outline btn-sm">Refresh Log</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div id="auditLoader" class="loader-box hidden">Loading activity log...</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Teacher / Admin</th>
+                  <th>Role</th>
+                  <th>Class</th>
+                  <th>Section</th>
+                  <th>Subject</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Mobile Save Bar -->
+    <div id="stickySaveBar" class="sticky-save-bar hidden no-print">
+      <span id="stickySaveText">0 unsaved changes</span>
+      <button id="stickySaveBtn" class="btn btn-primary btn-sm">Save Now</button>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
