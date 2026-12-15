@@ -855,8 +855,17 @@ body {
   border-radius: 12px;
   padding: 13px 16px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px 16px;
+}
+
+.rc-table tbody tr.rc-row-additional { 
+  background: #f8faf9; 
+  color: var(--muted); 
+}
+
+.rc-table tbody tr.rc-row-additional td:nth-child(2) { 
+  color: var(--muted); 
 }
 
 .rc-pf-item {
