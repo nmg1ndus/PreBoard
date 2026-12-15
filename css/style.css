@@ -1055,6 +1055,21 @@ body {
   color: var(--vihan-navy);
 }
 
+.rc-card-footer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e4ece7;
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.rc-card-footer span {
+  color: var(--vyut-green);
+  font-weight: 700;
+}
+
 /* ================= PROFILE DETAIL PAGE ================= */
 .profile-card {
   max-width: 560px;
