@@ -1388,6 +1388,20 @@ body {
     page-break-after: auto;
     break-after: auto;
   }
+  .rc-profile-grid,
+  .rc-summary-strip {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+  .rc-header {
+    grid-template-columns: 74px 1fr 74px !important;
+  }
+  .rc-logo {
+    width: 68px !important;
+    height: 68px !important;
+  }
+  .rc-inner {
+    padding: 18px 22px 18px !important;
+  }
   .rc-top-accent,
   .rc-exam-badge,
   .rc-table thead th,
