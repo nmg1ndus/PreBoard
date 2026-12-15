@@ -803,6 +803,8 @@ body {
 
 .rc-logo-right {
   justify-self: end;
+  transform: scale(1.36);
+  transform-origin: center;
 }
 
 .rc-school-block {
