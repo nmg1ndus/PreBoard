@@ -1075,6 +1075,9 @@
                   <div class="rc-sign-label">Principal's Sign</div>
                 </div>
               </div>
+              <div class="rc-card-footer">
+                Generated via Vihan Vidyapeeth Portal • Powered by <span>Vyut Notes</span>
+              </div>
             </div>
           </article>
         `;
