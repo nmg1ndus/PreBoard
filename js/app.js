@@ -842,6 +842,46 @@
     return "Unsatisfactory — Focus Required Before Board Exams";
   }
 
+  function computeBestOfFive(subjectKeys, marks, clsMeta) {
+    const entered = [];
+    subjectKeys.forEach((key, idx) => {
+      const raw = marks[key];
+      if (raw === "" || raw === null || raw === undefined) return;
+      const str = String(raw).trim();
+      if (!str) return;
+      const max = (clsMeta[key] && clsMeta[key].max) || 80;
+      const isAb = str.toUpperCase() === "AB";
+      const num = isAb ? 0 : Number(str);
+      if (!isAb && isNaN(num)) return;
+      entered.push({
+        key,
+        max,
+        isAb,
+        num,
+        pct: isAb ? -1 : (num / max) * 100,
+        origIdx: idx
+      });
+    });
+
+    if (entered.length === 0) {
+      return { anyEntered: false, total: 0, max: 0, pct: null, topSet: new Set(), enteredCount: 0 };
+    }
+
+    const ranked = entered.slice().sort((a, b) => {
+      if (b.pct !== a.pct) return b.pct - a.pct;
+      if (b.num !== a.num) return b.num - a.num;
+      return a.origIdx - b.origIdx;
+    });
+
+    const topFive = ranked.slice(0, 5);
+    const topSet = new Set(topFive.map(item => item.key));
+    const total = topFive.reduce((sum, item) => sum + item.num, 0);
+    const max = topFive.reduce((sum, item) => sum + item.max, 0);
+    const pct = max > 0 ? (total / max) * 100 : null;
+
+    return { anyEntered: true, total, max, pct, topSet, enteredCount: entered.length };
+  }
+
   function renderReportCards(className, subjectKeys, students) {
     const container = el("reportCardContainer");
     if (!students || students.length === 0) {
@@ -853,16 +893,19 @@
 
     container.innerHTML = students
       .map(stu => {
-        // For Class XII, show only subjects with entered marks or AB (fallback to all if none entered yet)
+        const best = computeBestOfFive(subjectKeys, stu.marks, clsMeta);
+        const isBestOfFiveApplied = className === "X" && best.enteredCount > 5;
+
+        // Class XII: show at most 5 subjects (top 5 by marks if >5 entered; entered subjects if 1-5; first 5 if none entered)
+        // Class X: show all 6 subjects, calculate totals/grades on Best of 5
         let activeSubjects = subjectKeys;
         if (className === "XII") {
-          const entered = subjectKeys.filter(k => String(stu.marks[k] ?? "").trim() !== "");
-          if (entered.length > 0) activeSubjects = entered;
+          if (best.anyEntered) {
+            activeSubjects = subjectKeys.filter(k => best.topSet.has(k));
+          } else {
+            activeSubjects = subjectKeys.slice(0, 5);
+          }
         }
-
-        let calcTotal = 0;
-        let calcMax = 0;
-        let anyEntered = false;
 
         const rowsHtml = activeSubjects
           .map((key, idx) => {
@@ -870,31 +913,27 @@
             const rawVal = stu.marks[key];
             const isEmpty = rawVal === "" || rawVal === null || rawVal === undefined;
             const isAb = String(rawVal).trim().toUpperCase() === "AB";
+            const isExcludedAdditional = isBestOfFiveApplied && !best.topSet.has(key);
 
             let markDisplay = "—";
             let gradeBadge = '<span class="grade-pill g-avg">—</span>';
             let statusText = "Pending";
 
             if (isAb) {
-              anyEntered = true;
-              calcMax += meta.max;
               markDisplay = "AB";
               gradeBadge = '<span class="grade-pill g-low">AB</span>';
-              statusText = "Absent";
+              statusText = isExcludedAdditional ? "Additional" : "Absent";
             } else if (!isEmpty && !isNaN(Number(rawVal))) {
-              anyEntered = true;
               const num = Number(rawVal);
-              calcTotal += num;
-              calcMax += meta.max;
               const subPct = (num / meta.max) * 100;
               const g = getGradeInfo(subPct);
               markDisplay = String(num);
               gradeBadge = `<span class="grade-pill ${g.cls}">${g.grade}</span>`;
-              statusText = subPct >= 33 ? "Pass" : "Focus";
+              statusText = isExcludedAdditional ? "Additional" : subPct >= 33 ? "Pass" : "Focus";
             }
 
             return `
-              <tr>
+              <tr class="${isExcludedAdditional ? "rc-row-additional" : ""}">
                 <td>${idx + 1}</td>
                 <td>${escapeHtml(meta.label)}</td>
                 <td>${escapeHtml(meta.code)}</td>
@@ -907,10 +946,15 @@
           })
           .join("");
 
-        const pctNum = anyEntered && calcMax > 0 ? (calcTotal / calcMax) * 100 : null;
+        const anyEntered = best.anyEntered;
+        const calcTotal = best.total;
+        const calcMax = best.max;
+        const pctNum = best.pct;
         const overallGrade = getGradeInfo(pctNum);
         const remark = getRemark(pctNum);
         const posDisplay = stu.position ? `#${stu.position}` : "—";
+        const totalLabel = isBestOfFiveApplied ? "Grand Total (Best of 5)" : "Grand Total";
+        const pctLabel = isBestOfFiveApplied ? "Percentage (Best of 5)" : "Percentage";
 
         return `
           <article class="rc-sheet">
@@ -937,8 +981,20 @@
                   <span class="rc-pf-val">${escapeHtml(stu.fatherName)}</span>
                 </div>
                 <div class="rc-pf-item">
-                  <span class="rc-pf-label">Class &amp; Section</span>
-                  <span class="rc-pf-val">Class ${escapeHtml(className)} — Section ${escapeHtml(stu.section)}</span>
+                  <span class="rc-pf-label">Mother's Name</span>
+                  <span class="rc-pf-val">${escapeHtml(stu.motherName || "—")}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Date of Birth</span>
+                  <span class="rc-pf-val">${escapeHtml(stu.dob || "—")}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Class</span>
+                  <span class="rc-pf-val">Class ${escapeHtml(className)}</span>
+                </div>
+                <div class="rc-pf-item">
+                  <span class="rc-pf-label">Section</span>
+                  <span class="rc-pf-val">Section ${escapeHtml(stu.section)}</span>
                 </div>
                 <div class="rc-pf-item">
                   <span class="rc-pf-label">Roll Number</span>
@@ -947,10 +1003,6 @@
                 <div class="rc-pf-item">
                   <span class="rc-pf-label">Registration No.</span>
                   <span class="rc-pf-val">${escapeHtml(stu.regNo)}</span>
-                </div>
-                <div class="rc-pf-item">
-                  <span class="rc-pf-label">Academic Session</span>
-                  <span class="rc-pf-val">2026–27</span>
                 </div>
               </div>
 
@@ -971,7 +1023,7 @@
                   <tfoot>
                     <tr>
                       <td></td>
-                      <td>Grand Total</td>
+                      <td>${totalLabel}</td>
                       <td>—</td>
                       <td>${anyEntered ? calcMax : "—"}</td>
                       <td>${anyEntered ? calcTotal : "—"}</td>
@@ -984,11 +1036,11 @@
 
               <div class="rc-summary-strip">
                 <div class="rc-stat-box">
-                  <span>Grand Total</span>
+                  <span>${totalLabel}</span>
                   <strong>${anyEntered ? `${calcTotal} / ${calcMax}` : "—"}</strong>
                 </div>
                 <div class="rc-stat-box accent">
-                  <span>Percentage</span>
+                  <span>${pctLabel}</span>
                   <strong>${pctNum !== null ? `${pctNum.toFixed(2)}%` : "—"}</strong>
                 </div>
                 <div class="rc-stat-box">
